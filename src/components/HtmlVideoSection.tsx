@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Play, Volume2, VolumeX } from 'lucide-react';
+import { ArrowDown, ArrowRight, CheckCircle2, Lock, Play, Volume2, VolumeX } from 'lucide-react';
 import { CHECKOUT_URL, COURSE_STATS } from '../data/courseContent';
 
 export interface VideoHighlightStep {
@@ -17,6 +17,11 @@ interface HtmlVideoSectionProps {
   posterSrc?: string;
   steps: VideoHighlightStep[];
   ctaText?: string;
+  showCtaButton?: boolean;
+  requireWatchPercent?: number;
+  isUnlocked?: boolean;
+  watchedPercent?: number;
+  onWatchProgress?: (percent: number, reachedThreshold: boolean) => void;
 }
 
 export const HtmlVideoSection: React.FC<HtmlVideoSectionProps> = ({
@@ -28,9 +33,19 @@ export const HtmlVideoSection: React.FC<HtmlVideoSectionProps> = ({
   posterSrc,
   steps,
   ctaText = `Quero entrar no curso · ${COURSE_STATS.priceFormatted}`,
+  showCtaButton = true,
+  requireWatchPercent,
+  isUnlocked = true,
+  watchedPercent = 0,
+  onWatchProgress,
 }) => {
   const sectionRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+
+  // Real playback tracking refs (anti-seek: counts 0.25s buckets played sequentially)
+  const watchedBucketsRef = useRef<Set<number>>(new Set());
+  const lastTimeRef = useRef<number>(0);
+  const isSeekingRef = useRef<boolean>(false);
 
   const [isMuted, setIsMuted] = useState(true);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -77,6 +92,59 @@ export const HtmlVideoSection: React.FC<HtmlVideoSectionProps> = ({
     return () => observer.disconnect();
   }, [prefersReducedMotion, isMuted]);
 
+  const handleSeeking = () => {
+    isSeekingRef.current = true;
+  };
+
+  const handleSeeked = () => {
+    isSeekingRef.current = false;
+    if (videoRef.current) {
+      lastTimeRef.current = videoRef.current.currentTime;
+    }
+  };
+
+  const handlePlayEvent = () => {
+    setIsPlaying(true);
+    if (videoRef.current) {
+      lastTimeRef.current = videoRef.current.currentTime;
+    }
+  };
+
+  const handleTimeUpdate = () => {
+    const videoEl = videoRef.current;
+    if (!videoEl || !onWatchProgress || !requireWatchPercent) return;
+
+    const dur = videoEl.duration;
+    const curr = videoEl.currentTime;
+    if (!dur || !Number.isFinite(dur) || dur <= 0) return;
+
+    const totalBuckets = Math.max(1, Math.ceil(dur * 4));
+
+    if (!videoEl.paused && !isSeekingRef.current) {
+      const prev = lastTimeRef.current;
+      const delta = curr - prev;
+
+      // Only count genuine sequential playback (rejects dragging/seeking jumps)
+      if (delta > 0 && delta <= 1.25) {
+        const startB = Math.max(0, Math.floor(prev * 4));
+        const endB = Math.min(totalBuckets - 1, Math.floor(curr * 4));
+        for (let b = startB; b <= endB; b++) {
+          watchedBucketsRef.current.add(b);
+        }
+      }
+    }
+
+    if (!isSeekingRef.current) {
+      lastTimeRef.current = curr;
+    }
+
+    const percent = Math.min(
+      100,
+      Math.round((watchedBucketsRef.current.size / totalBuckets) * 100)
+    );
+    onWatchProgress(percent, percent >= requireWatchPercent);
+  };
+
   const handleToggleSound = () => {
     const videoEl = videoRef.current;
     if (!videoEl) return;
@@ -104,6 +172,10 @@ export const HtmlVideoSection: React.FC<HtmlVideoSectionProps> = ({
       .then(() => setIsPlaying(true))
       .catch(() => {});
   };
+
+  const normalizedTowardGate = requireWatchPercent
+    ? Math.min(100, Math.round((watchedPercent / requireWatchPercent) * 100))
+    : 100;
 
   return (
     <section
@@ -143,8 +215,11 @@ export const HtmlVideoSection: React.FC<HtmlVideoSectionProps> = ({
             loop
             muted={isMuted}
             preload="metadata"
-            onPlay={() => setIsPlaying(true)}
+            onPlay={handlePlayEvent}
             onPause={() => setIsPlaying(false)}
+            onSeeking={handleSeeking}
+            onSeeked={handleSeeked}
+            onTimeUpdate={handleTimeUpdate}
             className="relative z-10 w-full h-full object-contain"
           />
 
@@ -166,7 +241,7 @@ export const HtmlVideoSection: React.FC<HtmlVideoSectionProps> = ({
           )}
         </div>
 
-        {/* Audio Toggle Bar + Checkout CTA */}
+        {/* Audio Toggle Bar + Optional Checkout CTA (hidden while locked) */}
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 px-1">
           <div className="flex flex-wrap items-center gap-3">
             <button
@@ -197,16 +272,85 @@ export const HtmlVideoSection: React.FC<HtmlVideoSectionProps> = ({
             </span>
           </div>
 
-          <a
-            href={CHECKOUT_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#34D399] hover:bg-[#6EE7B7] text-[#03120B] text-xs sm:text-sm font-bold transition-colors whitespace-nowrap"
-          >
-            <span>{ctaText}</span>
-            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-          </a>
+          {showCtaButton && (
+            <a
+              href={CHECKOUT_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#34D399] hover:bg-[#6EE7B7] text-[#03120B] text-xs sm:text-sm font-bold transition-colors whitespace-nowrap"
+            >
+              <span>{ctaText}</span>
+              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </a>
+          )}
         </div>
+
+        {/* Watch-Time Gate Progress / Unlock Notice */}
+        {typeof requireWatchPercent === 'number' && (
+          <div
+            aria-live="polite"
+            className={`mt-4 rounded-2xl border p-4 sm:p-5 transition-colors ${
+              isUnlocked
+                ? 'border-emerald-400/40 bg-[#081A13]'
+                : 'border-amber-400/25 bg-[#07110D]'
+            }`}
+          >
+            {!isUnlocked ? (
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+                  <div className="flex items-center gap-2 font-semibold text-[#F2F7F4]">
+                    <Lock className="w-4 h-4 text-[#E5B85C] shrink-0" aria-hidden="true" />
+                    <span>
+                      Assista a {requireWatchPercent}% do vídeo para liberar a oferta —{' '}
+                      <span className="font-mono-tabular text-[#E5B85C]">
+                        {watchedPercent}% assistido
+                      </span>
+                    </span>
+                  </div>
+                  <span className="font-mono-tabular text-xs text-[#A7BEB3]">
+                    Progresso até a liberação: {normalizedTowardGate}%
+                  </span>
+                </div>
+
+                <div className="mt-3 relative h-2.5 w-full rounded-full bg-white/10 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#34D399] to-[#E5B85C] transition-[width] duration-200"
+                    style={{ width: `${Math.min(100, watchedPercent)}%` }}
+                  />
+                  {/* 50% target marker */}
+                  <div
+                    aria-hidden="true"
+                    className="absolute top-0 bottom-0 w-0.5 bg-[#F2F7F4]/70"
+                    style={{ left: `${requireWatchPercent}%` }}
+                  />
+                </div>
+
+                <p className="mt-2.5 text-xs text-[#728C7F]">
+                  O avanço é contabilizado pelo tempo real reproduzido (arrastar a barra não libera
+                  antecipadamente).
+                </p>
+              </div>
+            ) : (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 text-xs sm:text-sm text-[#F2F7F4]">
+                  <CheckCircle2 className="w-5 h-5 text-[#34D399] shrink-0" aria-hidden="true" />
+                  <span>
+                    <strong className="text-[#6EE7B7]">Conteúdo e oferta liberados!</strong>{' '}
+                    Continue rolando para ver todos os benefícios, o segundo vídeo, os 14 módulos e
+                    a condição especial.
+                  </span>
+                </div>
+                <a
+                  href="#oferta"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6EE7B7] hover:text-[#34D399] whitespace-nowrap shrink-0"
+                >
+                  <span>Ir para a oferta</span>
+                  <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
+                </a>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Descriptive Stages Summary Below Video */}
         <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3">

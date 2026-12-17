@@ -100,8 +100,8 @@ export const PricingSection: React.FC = () => {
               </a>
 
               <p className="mt-4 text-[11px] text-[#728C7F] leading-relaxed">
-                Envio de acesso ao curso para o e-mail utilizado na compra após confirmação do
-                pagamento.
+                Acesso imediato ao e-mail utilizado na compra após confirmação do pagamento ·
+                Garantia de 7 dias conforme regras da plataforma.
               </p>
             </div>
           </div>
