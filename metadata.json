@@ -1,0 +1,6 @@
+{
+  "name": "Fábrica de Canais com IA",
+  "description": "Página oficial do curso Fábrica de Canais com IA: construa canais e páginas organizadas no Instagram, TikTok e YouTube com mineração de produtos, afiliados e automação assistida pelo Muse.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
