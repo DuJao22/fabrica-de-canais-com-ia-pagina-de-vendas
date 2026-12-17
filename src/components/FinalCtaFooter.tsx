@@ -33,6 +33,8 @@ export const FinalCtaFooter: React.FC = () => {
           <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
             <a
               href={CHECKOUT_URL}
+              target="_blank"
+              rel="noopener noreferrer"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-xl bg-gradient-to-r from-[#34D399] to-[#10B981] text-[#03120B] font-bold text-base hover:brightness-110 transition-all shadow-[0_0_40px_rgba(52,211,153,0.28)]"
             >
               <span>Entrar na Fábrica de Canais por {COURSE_STATS.priceFormatted}</span>

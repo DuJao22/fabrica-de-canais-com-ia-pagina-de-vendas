@@ -17,6 +17,8 @@ import { PricingSection } from './components/PricingSection';
 import { FaqSection } from './components/FaqSection';
 import { FinalCtaFooter } from './components/FinalCtaFooter';
 import { MobileStickyCta } from './components/MobileStickyCta';
+import { VideoBenefits30s } from './components/videoScenes/VideoBenefits30s';
+import { VideoMethod30s } from './components/videoScenes/VideoMethod30s';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -39,6 +41,9 @@ export default function App() {
       <main>
         {/* 2. Hero cinematográfico com camadas 3D, Prisma e mockups */}
         <HeroCinematic />
+
+        {/* Vídeo 1 (30s): Mega benefícios em 6 cenas animadas */}
+        <VideoBenefits30s />
 
         {/* 3. Marquee infinito das plataformas */}
         <PlatformMarquee />
@@ -70,7 +75,10 @@ export default function App() {
         {/* 12. Para quem é / para quem não é + área editável para relatos reais */}
         <AudienceAndSocialSlot />
 
-        {/* 13. Oferta e preço (R$ 39,90) */}
+        {/* Vídeo 2 (30s): O método por etapas em 6 cenas animadas */}
+        <VideoMethod30s />
+
+        {/* 13. Oferta e preço (R$ 19,97) */}
         <PricingSection />
 
         {/* 14. FAQ de objeções em acordeão acessível */}

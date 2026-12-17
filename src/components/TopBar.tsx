@@ -79,6 +79,8 @@ export const TopBar: React.FC = () => {
         <div className="flex items-center shrink-0">
           <a
             href={CHECKOUT_URL}
+            target="_blank"
+            rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#34D399] text-[#03120B] text-xs sm:text-sm font-semibold hover:bg-[#6EE7B7] transition-colors whitespace-nowrap shrink-0 shadow-[0_0_24px_rgba(52,211,153,0.22)]"
           >
             <span>Entrar no curso</span>

@@ -91,6 +91,8 @@ export const PricingSection: React.FC = () => {
 
               <a
                 href={CHECKOUT_URL}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="mt-6 w-full inline-flex items-center justify-center gap-2 px-6 py-4 rounded-xl bg-gradient-to-r from-[#E5B85C] to-[#D4A243] text-[#080A08] font-bold text-base hover:brightness-110 transition-all shadow-[0_0_32px_rgba(229,184,92,0.22)]"
               >
                 <span>Quero entrar no curso</span>

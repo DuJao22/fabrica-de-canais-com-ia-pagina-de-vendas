@@ -2,15 +2,14 @@
  * Conteúdo oficial da página de vendas do curso "Fábrica de Canais com IA".
  *
  * ATENÇÃO PARA PUBLICAÇÃO:
- * Substitua o valor de CHECKOUT_URL abaixo pelo link oficial do checkout da Kiwify
- * assim que o produto estiver publicado.
+ * Link oficial do checkout na Kiwify.
  */
-export const CHECKOUT_URL = '#checkout-kiwify'; // Trocar pelo link do checkout da Kiwify que será criado
+export const CHECKOUT_URL = 'https://pay.kiwify.com.br/RBAUa34';
 
 export const COURSE_STATS = {
   modulesCount: 14,
   lessonsCount: 49,
-  priceFormatted: 'R$ 39,90',
+  priceFormatted: 'R$ 19,97',
   starterCode: 'DXNLXV',
 };
 
